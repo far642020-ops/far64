@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>Cube 3D coloré et manipulable</title>
+<style>
+  body { margin: 0; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+  // Création de la scène, caméra, rendu
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x222222);
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(5, 5, 5);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  // Contrôles
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  // Fonction pour créer une petite case colorée avec numéro
+  function createCell(color, number) {
+    const size = 0.9;
+    const geometry = new THREE.BoxGeometry(size, size, size);
+    const material = new THREE.MeshBasicMaterial({ color: color });
+    const mesh = new THREE.Mesh(geometry, material);
+    // Ajouter le numéro en texture
+    const canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = 'black';
+    ctx.font = '40px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(number, 64, 64);
+    const texture = new THREE.CanvasTexture(canvas);
+    const spriteMaterial = new THREE.SpriteMaterial({ map: texture });
+    const sprite = new THREE.Sprite(spriteMaterial);
+    sprite.scale.set(1.2, 1.2, 1);
+    sprite.position.set(0, 0, size/2 + 0.01);
+    mesh.add(sprite);
+    return mesh;
+  }
+
+  // Créer le cube 3x3x3
+  const group = new THREE.Group();
+  let count = 1;
+  const colors = [0xff0000, 0xffa500, 0xffffff, 0xffff00, 0x0000ff, 0x00ff00];
+  for (let x = -1; x <=1; x++) {
+    for (let y = -1; y <=1; y++) {
+      for (let z = -1; z <=1; z++) {
+        let color = 0x888888; // gris par défaut
+        if(x===1) color=0xff0000;
+        if(x===-1) color=0xffa500;
+        if(y===1) color=0xffffff;
+        if(y===-1) color=0xffff00;
+        if(z===1) color=0x0000ff;
+        if(z===-1) color=0x00ff00;
+        const cell = createCell(color, count);
+        cell.position.set(x*1.1, y*1.1, z*1.1);
+        group.add(cell);
+        count++;
+      }
+    }
+  }
+  scene.add(group);
+
+  // Animation
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // Redimensionnement
+  window.addEventListener('resize', () => {
+    const w=window.innerWidth;
+    const h=window.innerHeight;
+    renderer.setSize(w,h);
+    camera.aspect=w/h;
+    camera.updateProjectionMatrix();
+  });
+</script>
+</body>
+</html>
